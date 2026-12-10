@@ -170,11 +170,15 @@ footer{text-align:center;padding:55px 20px;background:var(--wine);color:var(--wh
 footer .wedding-hashtag{color:#fae7ea}
 .nav{position:absolute;bottom:25px;font-size:10px;letter-spacing:.2em;color:var(--wine)}
 @media (prefers-reduced-motion: no-preference) {
-  .scroll-enter { animation: invitation-rise 620ms cubic-bezier(.2,.7,.25,1); }
-  @keyframes invitation-rise {
-    from { opacity: .25; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+  .invitation-reveal {
+    transition: opacity 540ms ease-out, translate 540ms cubic-bezier(.2,.65,.3,1);
+    transition-delay: var(--reveal-delay, 0ms);
   }
+  .invitation-reveal.is-pending:not(:focus-within) {
+    opacity: .18;
+    translate: 0 10px;
+  }
+  .invitation-reveal:focus-within { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media(max-width:480px){.frame{min-height:calc(100svh - 30px);padding:65px 15px}.hero{padding:15px}.names{font-size:29px}section:not(.hero){padding:76px 18px}.frame:before{left:9px}.frame:after{right:9px}}
@@ -439,6 +443,7 @@ footer .wedding-hashtag{color:#fae7ea}
 		<div class="divider"></div>
 		<div class="date serif" data-field="dateDisplay">DATE TO BE ANNOUNCED</div>
 		<div class="schedule" id="scheduleItems"></div>
+		<p style="font-family: inherit; font-size: 20px;">Theme : สีที่ดีคือสีที่ท่านชอบ</p>
 		<!-- <p class="small">กำหนดการอาจมีการเปลี่ยนแปลงตามความเหมาะสม</p> -->
 	</div>
 </section>
@@ -540,14 +545,29 @@ if ('IntersectionObserver' in window &&
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
+      entry.target.classList.remove('is-pending');
       observer.unobserve(entry.target);
-      entry.target.classList.add('scroll-enter');
     }
-  }, { rootMargin: '0px 0px -10% 0px' });
+  }, { rootMargin: '0px 0px -4% 0px' });
 
-  document.querySelectorAll('.section-inner.reveal, #family-gift .section-inner, footer > div').forEach(section => {
-    observer.observe(section);
-  });
+  const groups = [
+    '#countdown :is(h2, .wedding-clock, #song-toggle)',
+    '#details .section-inner > *',
+    '#schedule :is(h2, .divider, .date, .event)',
+    '#location :is(h2, .divider, .venue-name, [data-field="address"])',
+    '#rsvp .section-inner > :is(h2, .divider, p)',
+    '#family-gift :is(h2, .gift-intro)',
+    'footer > *'
+  ];
+
+  for (const selector of groups) {
+    document.querySelectorAll(selector).forEach((element, index) => {
+      if (element.hidden || element.getBoundingClientRect().top < window.innerHeight) return;
+      element.style.setProperty('--reveal-delay', Math.min(index, 3) * 65 + 'ms');
+      element.classList.add('invitation-reveal', 'is-pending');
+      observer.observe(element);
+    });
+  }
 }
 document.getElementById('rsvpForm').addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,note=document.getElementById('rsvpNote'),btn=form.querySelector('button[type="submit"]');
